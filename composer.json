@@ -23,25 +23,25 @@
         "source": "https://github.com/sensyn-robotics/laravel-otel-support"
     },
     "require": {
-        "php": "^8.2",
-        "illuminate/contracts": "^10.0 || ^11.0 || ^12.0 || ^13.0",
-        "illuminate/http": "^10.0 || ^11.0 || ^12.0 || ^13.0",
-        "illuminate/queue": "^10.0 || ^11.0 || ^12.0 || ^13.0",
-        "illuminate/routing": "^10.0 || ^11.0 || ^12.0 || ^13.0",
-        "illuminate/support": "^10.0 || ^11.0 || ^12.0 || ^13.0",
+        "php": "^8.3",
+        "illuminate/contracts": "^12.0 || ^13.0",
+        "illuminate/http": "^12.0 || ^13.0",
+        "illuminate/queue": "^12.0 || ^13.0",
+        "illuminate/routing": "^12.0 || ^13.0",
+        "illuminate/support": "^12.0 || ^13.0",
         "open-telemetry/api": "^1.9",
         "open-telemetry/context": "^1.4",
-        "symfony/http-foundation": "^6.4 || ^7.0 || ^8.0"
+        "symfony/http-foundation": "^7.0 || ^8.0"
     },
     "require-dev": {
         "guzzlehttp/guzzle": "^7.8",
         "laravel/pint": "^1.18.1",
         "mockery/mockery": "^1.5.1",
         "open-telemetry/sdk": "^1.15",
-        "orchestra/testbench": "^8.37 || ^9.17 || ^10.11 || ^11.1",
+        "orchestra/testbench": "^10.11 || ^11.1",
         "phpstan/phpstan": "^2.2",
         "phpstan/phpstan-mockery": "^2.0",
-        "phpunit/phpunit": "^10.5 || ^11.5 || ^12.0 || ^13.0"
+        "phpunit/phpunit": "^11.5 || ^12.0 || ^13.0"
     },
     "autoload": {
         "psr-4": {

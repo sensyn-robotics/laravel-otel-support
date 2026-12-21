@@ -24,8 +24,8 @@ are left to the consuming application's env, which is why `open-telemetry/sdk` i
 
 | | |
 |---|---|
-| PHP | 8.2 or newer |
-| Laravel | 10.x / 11.x / 12.x / 13.x |
+| PHP | 8.3 or newer |
+| Laravel | 12.x / 13.x |
 | OpenTelemetry | `open-telemetry/api` ^1.9 / `open-telemetry/context` ^1.4 |
 
 ## Installation
@@ -81,8 +81,7 @@ How the constraint is resolved:
 ### Registration
 
 Nothing to register by hand. Composer package auto-discovery (`extra.laravel.providers`) registers
-`Sensyn\LaravelOTelSupport\OTelSupportServiceProvider`, so no entry is needed in `config/app.php`
-(or `bootstrap/providers.php` on Laravel 11+). The umbrella provider registers the Metrics submodule
+`Sensyn\LaravelOTelSupport\OTelSupportServiceProvider`, so no entry is needed in `bootstrap/providers.php`. The umbrella provider registers the Metrics submodule
 provider and wires `WorkerFlusher`.
 
 Middleware needs no registration either: the Metrics provider's `boot()` prepends it to the front of
@@ -255,8 +254,8 @@ composer format      # laravel/pint
 composer check       # all three of the above (three of the five CI jobs)
 ```
 
-The supported Laravel 10–13 combinations are verified by the CI matrix
-([.github/workflows/ci.yml](.github/workflows/ci.yml)). On PHP 8.1 a plain `composer install` cannot
+The supported Laravel 12 and 13 combinations are verified by the CI matrix
+([.github/workflows/ci.yml](.github/workflows/ci.yml)). On PHP 8.2 a plain `composer install` cannot
 resolve — see [CONTRIBUTING.md](CONTRIBUTING.md) for that and for the rest of the development workflow.
 
 ## License

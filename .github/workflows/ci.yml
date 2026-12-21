@@ -25,22 +25,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Explicit pairs, not a cross product: Laravel 13 requires PHP >= 8.3, so there is no
-        # 8.2 leg for it. Only laravel/framework is pinned here - Testbench majors map 1:1
-        # onto Laravel majors (8 -> 10, 9 -> 11, 10 -> 12, 11 -> 13), so pinning the framework
-        # picks the Testbench major, while its *floor* stays under composer.json's control.
+        # Explicit pairs, not a cross product (see the 8.5 leg below). Only laravel/framework is
+        # pinned here - Testbench majors map 1:1 onto Laravel majors (10 -> 12, 11 -> 13), so
+        # pinning the framework picks the Testbench major, while its *floor* stays under
+        # composer.json's control.
         #
-        # composer.json declares `php: ^8.2` with no upper bound, so 8.5 is allowed and has to be
+        # composer.json declares `php: ^8.3` with no upper bound, so 8.5 is allowed and has to be
         # covered: our own applications are already on `php ^8.4.1`. That leg is Laravel 13 only, on
-        # purpose. Nobody runs the newest PHP on a framework branch that is already past its security
-        # window (see the advisory escape hatch below), and Laravel 10 on PHP 8.5 emits 18
-        # deprecations from its own vendor tree - noise this package cannot fix, in a combination no
-        # consumer has.
+        # purpose: Laravel 12 only receives security fixes, and nobody moves to the newest PHP on it.
         include:
-          - { php: '8.2', laravel: '10.*', deps: lowest }
-          - { php: '8.2', laravel: '10.*', deps: highest }
-          - { php: '8.2', laravel: '11.*', deps: highest }
-          - { php: '8.3', laravel: '11.*', deps: highest }
+          - { php: '8.3', laravel: '12.*', deps: lowest }
           - { php: '8.3', laravel: '12.*', deps: highest }
           - { php: '8.4', laravel: '12.*', deps: highest }
           - { php: '8.3', laravel: '13.*', deps: highest }
@@ -67,10 +61,9 @@ jobs:
             composer-${{ matrix.php }}-${{ matrix.laravel }}-${{ matrix.deps }}-
             composer-${{ matrix.php }}-${{ matrix.laravel }}-
 
-      # Composer >= 2.10 refuses to load versions with unfixed security advisories. Every
-      # Laravel 10 and 11 release is flagged (those branches are past their security window and
-      # the fixes only landed in 12+), so the matrix cannot resolve them without this escape
-      # hatch. It is scoped to laravel/framework and to this workflow only - it is not written
+      # Composer >= 2.10 refuses to load versions with security advisories. Laravel fixes them only
+      # in new patch releases, so every release but the newest few is flagged and the `lowest` leg
+      # cannot resolve the floor composer.json declares without this escape hatch. It is scoped to laravel/framework and to this workflow only - it is not written
       # to the committed composer.json, so advisories on every other package still block, and
       # so do laravel/framework advisories for anyone installing this package.
       - name: Allow advisories on the Laravel version under test

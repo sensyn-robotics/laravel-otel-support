@@ -33,9 +33,7 @@ parameters:
     #     Job methods such as isReleased() / hasFailed().
     #
     # This only relaxes the always-true/always-false family of reports; every other level 8 check
-    # (including nullability of our own code) still applies. It is also version-proof: Laravel 10 /
-    # 11 annotate route() as `Route|object|string|null`, so an inline ignore written for the
-    # Laravel 12+ report would go unmatched - and fail - whenever analysis runs on an older major.
+    # (including nullability of our own code) still applies.
     treatPhpDocTypesAsCertain: false
 
     # No baseline on purpose: this package is small enough to stay green at level 8.
