@@ -22,7 +22,7 @@ class FakeWrappedQueuedJob
      * framework の 4 wrapper のうち、job 自身に宛先が書かれるのは `SendQueuedMailable` (ctor で代入) と
      * `SendQueuedNotifications` (`NotificationSender` が `->onQueue()`) だけで、`CallQueuedListener` と
      * `BroadcastEvent` は `Queue::pushOn($queue, $job)` の引数として渡されるだけなので **job には残らない**。
-     * ここに値を入れておくと、Laravel 10 で producer が宛先を復元できないケースがテストから消える。
+     * ここに値を入れておくと、producer が job 側の宛先ではなくイベントの宛先を読んでいることをテストで確かめられなくなる。
      */
     public ?string $queue = null;
 

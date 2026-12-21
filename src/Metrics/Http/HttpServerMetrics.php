@@ -129,7 +129,7 @@ class HttpServerMetrics
             // 属性収集と record は telemetry 側の関心事なので、例外はアプリに漏らさない。terminate() は
             // 応答確定後に走るが、この middleware は global stack の先頭に prepend されている (=
             // Kernel::terminateMiddleware の先頭) ため、ここで投げると後続 middleware の terminate()
-            // (Laravel 11+ の InvokeDeferredCallbacks) と $app->terminate() がスキップされ、defer() 済み
+            // (InvokeDeferredCallbacks) と $app->terminate() がスキップされ、defer() 済み
             // 処理と terminating callback が黙って消える。
             //
             // 既知の remote 起因経路 (不正な method override) は requestMethod() 側で _OTHER に倒して

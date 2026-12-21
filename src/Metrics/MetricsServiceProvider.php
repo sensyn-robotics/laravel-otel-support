@@ -72,8 +72,8 @@ class MetricsServiceProvider extends ServiceProvider
     private function registerHttpMiddleware(): void
     {
         // global stack の先頭に prepend して後続 middleware 込みのほぼ全リクエスト時間を取る。
-        // 消費側に登録作業を要求しないため、Laravel 11+ 推奨の bootstrap/app.php withMiddleware() ではなく
-        // HTTP kernel の prependMiddleware() を使う (Laravel 10 の Http/Kernel.php も編集不要になる)。
+        // 消費側に登録作業を要求しないため、bootstrap/app.php の withMiddleware() ではなく
+        // HTTP kernel の prependMiddleware() を使う。
         //
         // ただし boot() で無条件に make すると、HTTP kernel を使わない artisan (queue:work 等) でも
         // HTTP kernel を1つ生成してしまう。かわりに「既に解決済みか」で分岐する:
@@ -105,10 +105,9 @@ class MetricsServiceProvider extends ServiceProvider
         // prependMiddleware は重複登録を回避する。console kernel など HTTP kernel 以外の実装では
         // メソッドが存在しないので method_exists で守る。
         //
-        // is_object() は静的解析用のガード: Container::make() が呼び出しクラスに解決される generics
-        // を持つのは Laravel 11 以降で、10 系の docblock は mixed のままなので、そこでは
-        // method_exists() の第1引数許容型 (object|class-string) までしか絞られない。実行時は常に
-        // Kernel 実装 (object) なので挙動は変わらない。
+        // is_object() は静的解析用のガード: afterResolving のコールバックから mixed で受けるので、
+        // method_exists() だけでは object|class-string までしか絞られない。実行時は常に Kernel 実装 (object)
+        // なので挙動は変わらない。
         if (is_object($kernel) && method_exists($kernel, 'prependMiddleware')) {
             $kernel->prependMiddleware(HttpServerMetrics::class);
         }
