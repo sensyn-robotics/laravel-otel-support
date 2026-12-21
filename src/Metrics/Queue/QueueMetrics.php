@@ -374,7 +374,7 @@ class QueueMetrics
      * sync の失敗は呼び出し元へ同期的に throw される (SyncQueue::handleException) ので、可視化は
      * アプリ側のエラーハンドリングと trace が担う。
      *
-     * なお Laravel 10〜13 の SyncQueue::push() は enqueueUsing() を通らない = JobQueued を発火しないため、
+     * なお Laravel 12・13 の SyncQueue::push() は enqueueUsing() を通らない = JobQueued を発火しないため、
      * producer 側の判定は現状フレームワーク経由では到達しない。それでも両側に置くのは (a) 「sync は
      * 数えない」という公開契約 (src/Metrics/README.md) を実装で固定するため、(b) driver 名 'sync' で
      * 登録された独自 connector や upstream の変更で発火し始めた時に、黙って片側だけ数える状態に
@@ -466,50 +466,19 @@ class QueueMetrics
     /**
      * push の宛先引数 (正規化前)。producerDestination() が suffix 付与と URL の正規化を担う。
      *
-     * JobQueued の扱いは Laravel のバージョンで違う: 11.x 以降のイベントは push した宛先そのものを
-     * $queue に持ち (Queue::enqueueUsing に渡された引数。呼び出し側がキューを指定しなければ null)、
-     * 10.x のイベントは $queue を持たない。プロパティの有無で分岐する。
+     * JobQueued::$queue は push した宛先そのもの (Queue::enqueueUsing に渡された引数。呼び出し側が
+     * キューを指定しなければ null)。job 自身の $queue より優先する: Queue::pushOn('high', $job) のように
+     * 呼び出し側の指定が job 自身の宛先を上書きするケースや、queued listener / broadcast のように宛先が
+     * pushOn() の引数としてしか渡らない wrapper でも、実際の宛先はこちらにある。
      */
     private function producerQueue(JobQueued $e): string
     {
-        // property_exists() / $e->queue の直接アクセスは、Laravel 10 と 11+ のどちらかで静的解析が
-        // 壊れる (10 では未定義プロパティ、11+ では常に真の条件)。public プロパティの一覧で見る。
-        $properties = get_object_vars($e);
-
-        if (array_key_exists('queue', $properties)) {
-            // Laravel 11+: イベントが宛先を持つ。job 側の $queue より優先する (Queue::pushOn('high', $job)
-            // のように呼び出し側の指定が job 自身の宛先を上書きするケースでも、実際の宛先はこちら)。
-            $queue = $properties['queue'];
-
-            return is_string($queue) && $queue !== '' ? $queue : $this->defaultQueue($e->connectionName);
-        }
-
-        // Laravel 10: イベントに宛先が無いので job 自身が onQueue 等で持つ宛先を読む。
-        //
-        // ⚠️ **これは Laravel 10 では常に正しいわけではない。** 宛先は job のプロパティに書かれる場合と、
-        // `Queue::pushOn($queue, $job)` の引数として渡されるだけの場合があり、後者はイベントからも
-        // payload からも復元できない。framework 自身が wrapper 4 系統のうち 2 つで後者を使う:
-        //
-        //   | wrapper                   | 宛先の渡り方                                    |
-        //   |---------------------------|-------------------------------------------------|
-        //   | SendQueuedMailable        | ctor が $this->queue に代入            -> 読める |
-        //   | SendQueuedNotifications   | NotificationSender が ->onQueue()      -> 読める |
-        //   | CallQueuedListener        | Dispatcher::queueHandler が pushOn()   -> 読めない |
-        //   | BroadcastEvent            | BroadcastManager が pushOn()           -> 読めない |
-        //
-        // 読めない 2 つでは producer が connection 既定キューを報告し、consumer は実キューを報告するため、
-        // キュー単位の sum(sent) - sum(finished) が割れる (既定キュー側が増え続け、実キュー側が負に見える)。
-        // Laravel 11+ はイベント自身が宛先を持つので影響しない。限界は src/Metrics/README.md に明記し、
-        // QueueMetricsTest の `queued listener / broadcast` ケースで既知の誤り値として pin してある。
-        $job = $e->job;
-        if (is_object($job) && isset($job->queue) && is_string($job->queue)) {
-            return $job->queue;
-        }
+        $queue = $e->queue;
 
         // 宛先が指定されていない push は connection 既定のキューに入る。'default' 固定にすると、
         // 既定キュー名が 'default' でない connection (queue.connections.*.queue) で consumer 側と
         // 食い違い、実在しないキューの系列だけが伸びる。
-        return $this->defaultQueue($e->connectionName);
+        return is_string($queue) && $queue !== '' ? $queue : $this->defaultQueue($e->connectionName);
     }
 
     private function defaultQueue(mixed $connection): string
@@ -533,8 +502,6 @@ class QueueMetrics
      * 挟むためで、Mail (SendQueuedMailable)・Notification (SendQueuedNotifications)・queued listener
      * (CallQueuedListener)・broadcast (BroadcastEvent) の 4 系統が該当する。`Mail::to()->queue()` では
      * producer が見るのは wrapper の SendQueuedMailable、consumer が見るのは中身の Mailable になる。
-     * この分岐は Laravel 10〜13 で同一なのでバージョン差の心配は無い ($e->payload を読む案もあるが、
-     * イベントのプロパティ構成に依存するぶん producerQueue() と同じ get_object_vars 分岐が要る)。
      */
     private function producerJobName(JobQueued $e): string
     {

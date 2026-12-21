@@ -50,8 +50,8 @@ class HttpServerMetricsTest extends TestCase
      * 「その入力で Symfony のアクセサが本当に投げる」ことをテスト自身で固定する。
      *
      * 投げない入力を書くと回帰テストが何も再現しないテストに化ける。検証ロジックは Symfony の major で
-     * 違う (method override は 6.4/7 が preg_match('/^[A-Z]++$/D')、8 が strspn) ため、CI マトリクスの
-     * Laravel 10〜13 = symfony/http-foundation 6.4〜8 のどの脚でも前提が崩れたら即失敗させる。
+     * 違う (method override は 7 が preg_match('/^[A-Z]++$/D')、8 が strspn) ため、CI マトリクスの
+     * symfony/http-foundation 7〜8 のどの脚でも前提が崩れたら即失敗させる。
      *
      * clone してから呼ぶのが必須: getMethod() は結果を $method に memoize し、getScheme() は
      * ConflictingHeadersException を投げた後 $isForwardedValid を false に落とす。つまりどちらも
@@ -274,7 +274,7 @@ class HttpServerMetricsTest extends TestCase
         // 応答が確定したリクエスト」(メンテナンスモードの 503、ValidatePostSize の 413 等) では
         // フレームワークの誰も getMethod() を呼ばないため、terminate() = この計装が最初の呼び出し者に
         // なる点。本 middleware は global stack の先頭に prepend される = terminate 連鎖の先頭なので、
-        // ここで例外が漏れると後続の terminate() (Laravel 11+ の InvokeDeferredCallbacks) と
+        // ここで例外が漏れると後続の terminate() (InvokeDeferredCallbacks) と
         // $app->terminate() がスキップされ、defer() 済み処理と terminating callback が黙って消える。
         $override = new ReflectionProperty(SymfonyRequest::class, 'httpMethodParameterOverride');
         $original = $override->getValue();

@@ -11,7 +11,7 @@ use ReflectionProperty;
  * global middleware stack を検査するヘルパ。
  *
  * hasMiddleware() は Kernel contract には無く Foundation の HTTP kernel 実装が持つ
- * (Laravel 10〜13 で存在)。Testbench の HTTP kernel はこれを継承するので、具象型に絞って呼ぶ。
+ * (Laravel 12・13 で存在)。Testbench の HTTP kernel はこれを継承するので、具象型に絞って呼ぶ。
  */
 trait InspectsGlobalMiddleware
 {

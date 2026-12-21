@@ -196,10 +196,7 @@ class QueueMetricsTest extends TestCase
         ]);
         $dispatcher = $this->subscribedDispatcher();
 
-        // Laravel 10 (イベントが宛先を持たない版) でも同じ宛先を読めるよう、job 側にも持たせる。
-        $job = new stdClass;
-        $job->queue = 'orders.fifo';
-        $dispatcher->dispatch($this->jobQueued('otel-sqs', 'id-1', $job, 'orders.fifo'));
+        $dispatcher->dispatch($this->jobQueued('otel-sqs', 'id-1', new stdClass, 'orders.fifo'));
 
         $attrs = $this->attributesOf($this->collectMetrics()['messaging.client.sent.messages']);
         $this->assertSame('orders-staging.fifo', $attrs['messaging.destination.name']);
@@ -216,9 +213,7 @@ class QueueMetricsTest extends TestCase
         $dispatcher = $this->subscribedDispatcher();
 
         $url = 'https://sqs.ap-northeast-1.amazonaws.com/123456789012/emails';
-        $job = new stdClass;
-        $job->queue = $url;
-        $dispatcher->dispatch($this->jobQueued('otel-sqs', 'id-1', $job, $url));
+        $dispatcher->dispatch($this->jobQueued('otel-sqs', 'id-1', new stdClass, $url));
 
         $attrs = $this->attributesOf($this->collectMetrics()['messaging.client.sent.messages']);
         $this->assertSame('emails', $attrs['messaging.destination.name']);
@@ -242,7 +237,6 @@ class QueueMetricsTest extends TestCase
         config(['queue.connections.'.self::CONN.'.queue' => 'app-jobs']);
         $dispatcher = $this->subscribedDispatcher();
 
-        // 宛先を持たない job (FakeQueuedJob は $queue を持つので使えない) を dispatch する。
         $dispatcher->dispatch($this->jobQueued(self::CONN, 'id-1', new stdClass));
 
         $attrs = $this->attributesOf($this->collectMetrics()['messaging.client.sent.messages']);
@@ -263,8 +257,7 @@ class QueueMetricsTest extends TestCase
     public function test_enqueue_prefers_the_queue_carried_by_the_event(): void
     {
         // Queue::pushOn('high', $job) 相当: 呼び出し側の指定が job 自身の宛先 (FakeQueuedJob::$queue =
-        // 'emails') を上書きする。Laravel 11+ はイベントが実際の宛先 'high' を持つのでそれを使い、
-        // イベントに宛先が無い 10 では job 側の 'emails' が唯一の手掛かりになる。
+        // 'emails') を上書きする。イベントが実際の宛先 'high' を持つのでそれを使う。
         config(['queue.connections.'.self::CONN.'.queue' => 'app-jobs']);
         $dispatcher = $this->subscribedDispatcher();
 
@@ -272,9 +265,9 @@ class QueueMetricsTest extends TestCase
 
         $attrs = $this->attributesOf($this->collectMetrics()['messaging.client.sent.messages']);
         $this->assertSame(
-            $this->jobQueuedCarriesQueue() ? 'high' : 'emails',
+            'high',
             $attrs['messaging.destination.name'],
-            'イベントが宛先を持つ版ではイベント側を優先する必要がある (job 側の値では push 先とずれる)。',
+            'イベント側の宛先を優先する必要がある (job 側の値では push 先とずれる)。',
         );
     }
 
@@ -704,36 +697,19 @@ class QueueMetricsTest extends TestCase
     }
 
     /**
-     * **既知の限界を pin する。** Laravel 10 では、`Queue::pushOn($queue, $job)` で渡された宛先を
-     * producer 側から復元できない。framework の wrapper 4 系統のうち `CallQueuedListener` と
-     * `BroadcastEvent` がその形で、宛先は job にもイベントにも payload にも残らない。
-     *
-     * 結果、その 2 系統では producer が connection 既定キューを、consumer が実キューを報告し、
-     * キュー単位の `sum(sent) - sum(finished)` が割れる。直せないので、**誤った値が出ること自体を
-     * 固定して見えるようにしておく**。Laravel 11+ はイベントが宛先を持つので正しく出る。
+     * framework の wrapper 4 系統のうち `CallQueuedListener` と `BroadcastEvent` は、宛先を
+     * `Queue::pushOn($queue, $job)` の引数としてしか渡さず、job 自身には残さない。producer はイベントの宛先を
+     * 読むので、この形でも実際の push 先を報告できる。
      */
-    public function test_destination_passed_only_to_push_on_is_unrecoverable_on_laravel_10(): void
+    public function test_destination_passed_only_to_push_on_is_reported(): void
     {
         config(['queue.connections.'.self::CONN.'.queue' => 'app-jobs']);
         $dispatcher = $this->subscribedDispatcher();
 
-        // 実際の push 先は 'listeners'。Laravel 10 のイベントはこれを運ばない (helper が引数を落とす)。
         $dispatcher->dispatch($this->jobQueued(self::CONN, 'id-1', new FakeWrappedQueuedJob, 'listeners'));
 
         $attrs = $this->attributesOf($this->collectMetrics()['messaging.client.sent.messages']);
-
-        if ($this->jobQueuedCarriesQueue()) {
-            $this->assertSame('listeners', $attrs['messaging.destination.name']);
-
-            return;
-        }
-
-        $this->assertSame(
-            'app-jobs',
-            $attrs['messaging.destination.name'],
-            'Laravel 10 では pushOn の宛先を復元できず connection 既定キューに落ちる。'
-            .'この値が変わったなら復元手段ができたということなので、src/Metrics/README.md の限界の記述も見直すこと。',
-        );
+        $this->assertSame('listeners', $attrs['messaging.destination.name']);
     }
 
     public function test_producer_job_name_is_the_class_when_there_is_no_display_name(): void
