@@ -67,7 +67,7 @@ privately.
 
 ### Local setup
 
-**PHP 8.2 or newer**, matching the package's own floor.
+**PHP 8.3 or newer**, matching the package's own floor.
 
 ```bash
 composer install
@@ -92,15 +92,15 @@ or an `exclude` pattern in `.secrets.baseline.json` over auditing the value into
 updated baseline before the commit that needs it, or the hook runs against the old file.
 
 The lock file is not committed (a library must let consumers resolve their own graph), so
-`composer install` resolves the newest supported combination your PHP version allows — Laravel 12 on
-PHP 8.2, Laravel 13 on PHP 8.3+, together with the newest Testbench and PHPUnit those permit. The other
+`composer install` resolves the newest supported combination — Laravel 13, together with the newest Testbench and
+PHPUnit it permits. The other
 supported combinations are covered by the CI matrix in
 [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
 > **Note**
 > `--prefer-lowest` (the `lowest` CI leg) additionally needs the advisory escape hatch from
 > [Reproducing a CI leg locally](#reproducing-a-ci-leg-locally) below, because Composer refuses to load
-> the Laravel 10 releases it resolves.
+> the older Laravel releases it resolves.
 
 Individual commands:
 
@@ -113,11 +113,11 @@ Individual commands:
 ### Reproducing a CI leg locally
 
 ```bash
-# Composer >= 2.10 blocks every Laravel 10 and 11 release because those branches are past their
-# security window; the matrix legs need this escape hatch, scoped to laravel/framework.
+# Composer >= 2.10 blocks every Laravel release but the newest few patch releases; the `lowest` leg
+# needs this escape hatch, scoped to laravel/framework.
 composer config --json policy.advisories.ignore '["laravel/framework"]'
 
-composer require --dev --no-update "laravel/framework:10.*"
+composer require --dev --no-update "laravel/framework:12.*"
 composer update --prefer-lowest   # drop --prefer-lowest for the "highest" legs
 vendor/bin/phpunit
 ```
@@ -137,9 +137,8 @@ its floor stays in `composer.json`, which is why CI never pins `orchestra/testbe
   `OpenTelemetry\SemConv` and `OpenTelemetry\Contrib` namespaces. `open-telemetry/sem-conv` is off limits
   for the same reason — it is a dependency of the SDK — which is why the semconv names and values are
   string literals.
-- **The package supports Laravel 10, 11, 12 and 13 from a single branch.** Do not use an API that does
-  not exist in every supported version without guarding it — the queue event payloads in particular
-  differ between Laravel 10 and 11+.
+- **The package supports Laravel 12 and 13 from a single branch.** Do not use an API that does
+  not exist in every supported version without guarding it.
 - **No `ext-*` requirements and no `config.platform` entries in `composer.json`.** The instrumentation
   needs neither, and platform overrides would break the PHP matrix.
 - **A `require-dev` floor has to install *and* run on the lowest supported PHP.** `--prefer-lowest`

@@ -3,7 +3,7 @@
 
 # This is a library: the lock file must not be committed so that consuming
 # applications resolve their own dependency graph, and so that the CI matrix
-# can resolve Laravel 10 / 11 / 12 / 13 legs from composer.json alone.
+# can resolve Laravel 12 / 13 legs from composer.json alone.
 /composer.lock
 
 # PHPUnit. `.phpunit.cache/` is the `cacheDirectory` declared in phpunit.xml.

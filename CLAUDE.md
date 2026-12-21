@@ -33,7 +33,7 @@ grep -rnE 'OpenTelemetry\\(SDK|SemConv|Contrib)' src config
 composer validate --strict --no-check-lock
 ```
 
-PHP 8.2+ (the package's own floor). Reproducing the `lowest` CI leg needs an advisory escape hatch —
+PHP 8.3+ (the package's own floor). Reproducing the `lowest` CI leg needs an advisory escape hatch —
 see [CONTRIBUTING.md](CONTRIBUTING.md#local-setup).
 
 On a machine with no PHP, run the same commands in a container — `vendor/` is portable because these
@@ -64,9 +64,8 @@ Each of these passes PHPStan and the whole test suite while being broken for a c
 - **A changed metric name, attribute key or attribute value.** No PHP call site breaks, so every test
   stays green — but consumer dashboards, recording rules and alerts break. This is a minor bump, never
   a patch, and it includes following an upstream semconv rename.
-- **An API that exists in Laravel 12 but not 10.** The package supports 10 through 13 from a single
-  branch, and only two of the nine CI legs run Laravel 10 (both on PHP 8.2, `lowest` and `highest`).
-  Queue event payloads in particular differ between 10 and 11+.
+- **An API that exists in Laravel 13 but not 12.** The package supports 12 and 13 from a single branch,
+  and only three of the six CI legs run Laravel 12.
 - **A `require-dev` floor that cannot install or run on the lowest supported PHP.** `--prefer-lowest`
   resolves the dev tools too, so a floor whose lowest matching release is broken makes `composer check`
   unreproducible on that leg. `laravel/pint` has a `^1.18.1` floor for exactly this reason.
